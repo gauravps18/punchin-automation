@@ -1,14 +1,15 @@
-import { defineConfig, devices } from '@playwright/test';
+import { defineConfig } from '@playwright/test';
 import 'dotenv/config';
-
-const authFile = 'auth/session.json';
 
 export default defineConfig({
   testDir: './tests',
-  timeout: 120_000,
+  // Leaves room for a manual Microsoft login (4 min) when the session expires.
+  timeout: 300_000,
   retries: 0,
   workers: 1,
 
+  // The browser itself is launched by tests/fixtures.ts with a persistent
+  // profile (./browser-profile). These options are passed through to it.
   use: {
     baseURL: 'https://neurealm.darwinbox.in',
     headless: false,
@@ -16,23 +17,4 @@ export default defineConfig({
     actionTimeout: 30_000,
     navigationTimeout: 60_000,
   },
-
-  projects: [
-    // Auth setup project — runs first
-    {
-      name: 'setup',
-      testMatch: /auth\.setup\.ts/,
-    },
-
-    // Main tests — depend on setup, reuse saved session
-    {
-      name: 'chromium',
-      use: {
-        ...devices['Desktop Chrome'],
-        storageState: authFile,
-      },
-      dependencies: ['setup'],
-      testIgnore: /auth\.setup\.ts/,
-    },
-  ],
 });

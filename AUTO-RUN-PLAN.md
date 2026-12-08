@@ -329,7 +329,7 @@ Get-Content "logs\punchin-$(Get-Date -Format 'yyyy-MM-dd').log" -Tail 50
 
 - If Node.js version changes via NVM, update `NODE_BIN` path in `run-punchin.sh` (macOS)
 - On Windows, Node must be in the system/user PATH; if using nvm-windows, ensure the active version is set before running
-- First run after session expiry (12h) may require manual 2FA — the headed browser window will be visible for this
+- When the saved Microsoft session expires (set by company policy, typically weeks), the run shows a notification and waits up to 4 minutes for a manual login (password + Authenticator) in the browser window; otherwise it fails and the log says why
 - The 09:30 daily trigger acts as a safety net if login happened before that time
 - Weekend skipping is handled in the wrapper script on both platforms
 - `StartWhenAvailable` in the Windows task XML ensures missed triggers (e.g. machine was off at 09:30) fire on next wake

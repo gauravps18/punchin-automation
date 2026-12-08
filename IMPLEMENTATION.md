@@ -8,37 +8,19 @@ Automated daily attendance punch-in on the Neurealm Darwinbox portal using Playw
 
 ## Architecture
 
-The project uses Playwright's **multi-project setup** with two projects that run sequentially:
-
-1. **`setup`** — Handles authentication (`tests/auth.setup.ts`)
-2. **`chromium`** — Runs the punch-in test (`tests/punchin.spec.ts`), depends on `setup`
-
-The `chromium` project reuses the saved session via Playwright's `storageState`, so login only happens when the session has expired.
+A single Playwright project runs `tests/punchin.spec.ts`. Instead of Playwright's throwaway browser context, `tests/fixtures.ts` overrides the `context` and `page` fixtures with `chromium.launchPersistentContext('./browser-profile', { channel: 'chrome' })`. The profile folder keeps Microsoft's long-lived "Stay signed in" cookie between runs, so Darwinbox's SSO signs back in silently until the tenant's sign-in policy forces a fresh login.
 
 ---
 
-## Authentication (`tests/auth.setup.ts`)
+## Authentication (`tests/login.ts`)
 
-### Session Reuse
+No credentials are stored or typed by the script. `ensureLoggedIn(page)`:
 
-- Sessions are saved to `auth/session.json`.
-- On each run, the file's modification time is checked — if it's less than **12 hours old**, login is skipped entirely.
-- This avoids unnecessary SSO flows and reduces the chance of triggering MFA prompts.
-
-### Microsoft SSO Login Flow
-
-1. Navigate to the attendance URL — Darwinbox redirects to login if unauthenticated.
-2. Check if already on the attendance page (session still valid in browser). If yes, save session and exit.
-3. Click the **"Neurealm SSO"** link on the Darwinbox login page.
-4. Redirected to `login.microsoftonline.com`:
-   - Fill email in the email/phone/skype input field.
-   - Click **Next**.
-   - Fill password in the password input field.
-   - Click **Sign in**.
-5. Handle the **"Stay signed in?"** prompt — click **Yes**.
-6. Wait for redirect back to `neurealm.darwinbox.in` (60s timeout, extended to 120s if manual 2FA/CAPTCHA is needed).
-7. Wait for `networkidle` to ensure all cookies are set.
-8. Save the browser context's storage state to `auth/session.json`.
+1. Opens the attendance URL and waits up to 20s for the `dbx-ds-bluebar-clock` component. If it renders, the session is valid.
+2. Otherwise, shows a macOS notification ("Session expired…") and clicks **Neurealm SSO** if the Darwinbox login page is showing.
+3. Waits up to **4 minutes** for the user to finish the Microsoft login by hand (password + Microsoft Authenticator approval). The clock component sits in Darwinbox's top bar, so it appears on whichever page the login lands on.
+4. Navigates back to the attendance URL if needed.
+5. If the login isn't completed in time, shows a failure notification and throws a clear error.
 
 ---
 
@@ -70,23 +52,12 @@ The `chromium` project reuses the saved session via Playwright's `storageState`,
 
 ---
 
-## Configuration
-
-| Variable      | Description               |
-|---------------|---------------------------|
-| `DB_EMAIL`    | Darwinbox / SSO email     |
-| `DB_PASSWORD` | SSO password              |
-
-Stored in `.env` (git-ignored). See `.env.example` for the template.
-
----
-
 ## Playwright Configuration (`playwright.config.ts`)
 
 | Setting             | Value                                    |
 |---------------------|------------------------------------------|
 | Base URL            | `https://neurealm.darwinbox.in`          |
-| Test timeout        | 120 seconds                              |
+| Test timeout        | 300 seconds (room for a manual login)    |
 | Action timeout      | 30 seconds                               |
 | Navigation timeout  | 60 seconds                               |
 | Viewport            | 1280 x 720                               |
@@ -100,16 +71,14 @@ Stored in `.env` (git-ignored). See `.env.example` for the template.
 
 ```
 punchin-automation/
-├── .env                    # Secrets (git-ignored)
-├── .env.example            # Template
 ├── package.json
 ├── tsconfig.json
 ├── playwright.config.ts
 ├── IMPLEMENTATION.md       # This file
-├── auth/
-│   └── session.json        # Saved browser session (git-ignored)
+├── browser-profile/        # Persistent Chrome profile (git-ignored)
 └── tests/
-    ├── auth.setup.ts       # SSO authentication setup
+    ├── fixtures.ts         # Persistent-profile context/page fixtures
+    ├── login.ts            # Session check + wait for manual login
     └── punchin.spec.ts     # Main punch-in automation
 ```
 
@@ -121,8 +90,7 @@ punchin-automation/
 # Install dependencies
 npm install
 
-# Install Chromium browser (first time only)
-npx playwright install chromium
+# Requires Google Chrome installed (channel: 'chrome')
 
 # Run automation (headed)
 npm run punchin
@@ -138,4 +106,4 @@ npm test
 - **Shadow DOM access**: The Darwinbox clock component (`dbx-ds-bluebar-clock`) renders its content inside shadow DOM. Standard Playwright locators can't see this text, so `element.evaluate()` is used to read `shadowRoot.textContent`.
 - **IST timezone**: All date checks use `Asia/Kolkata` timezone to match the portal's expected dates regardless of the machine's local timezone.
 - **Idempotent**: Safe to run multiple times per day — it checks status before acting.
-- **2FA/CAPTCHA fallback**: If the SSO redirect doesn't complete within 60 seconds (e.g., manual 2FA required), the timeout extends to 120 seconds with a console log prompting the user.
+- **Manual login on expiry**: When the saved Microsoft session expires, the run notifies the user and waits 4 minutes for a manual login (including Authenticator) before failing with a clear message.

@@ -1,10 +1,9 @@
-import { test, expect } from '@playwright/test';
-
-const ATTENDANCE_URL = '/ms/time/432248/attendance';
+import { test, expect } from './fixtures';
+import { ensureLoggedIn } from './login';
 
 test('punch in attendance', async ({ page }) => {
-  // Navigate to attendance page — session is already loaded via storageState
-  await page.goto(ATTENDANCE_URL, { waitUntil: 'domcontentloaded' });
+  // Open the attendance page; waits for a manual login if the session expired
+  await ensureLoggedIn(page);
   await page.waitForLoadState('networkidle');
 
   // Check if already punched in — wait for the clock component to fully hydrate

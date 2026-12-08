@@ -10,3 +10,4 @@ dist/
 # Claude
 CLAUDE.md
 .claude/
+browser-profile/
