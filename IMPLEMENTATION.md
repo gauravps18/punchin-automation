@@ -10,6 +10,8 @@ Automated daily attendance punch-in on the Neurealm Darwinbox portal using Playw
 
 A single Playwright project runs `tests/punchin.spec.ts`. Instead of Playwright's throwaway browser context, `tests/fixtures.ts` overrides the `context` and `page` fixtures with `chromium.launchPersistentContext('./browser-profile', { channel: 'chrome' })`. The profile folder keeps Microsoft's long-lived "Stay signed in" cookie between runs, so Darwinbox's SSO signs back in silently until the tenant's sign-in policy forces a fresh login.
 
+Darwinbox's own login cookies (`session`, `SimpleSAMLSessionID`, `authSource`, …) are *session* cookies with no expiry date, and Chrome deletes those on every restart, even in a persistent profile. So the fixture saves all session cookies to `browser-profile/session-cookies.json` when it closes Chrome and adds them back with `context.addCookies()` at the next launch. If Darwinbox has expired the session on the server anyway, `login.ts` clicks Neurealm SSO and the persistent Microsoft cookie signs back in silently.
+
 ---
 
 ## Authentication (`tests/login.ts`)

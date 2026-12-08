@@ -67,4 +67,5 @@ punchin-automation/
 - All date checks use IST (`Asia/Kolkata`) timezone.
 - On first run or after session expiry, log in manually in the browser window (4-minute wait).
 - Close any Chrome window still using `browser-profile/` before a run; Chrome locks a profile while it's open.
+- Darwinbox's login cookies are browser-session cookies, which Chrome drops on restart, so the script saves them to `browser-profile/session-cookies.json` and restores them at the next launch.
 - `browser-profile/` holds live session cookies. Keep it private and never commit it.
