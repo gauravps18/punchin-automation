@@ -19,7 +19,7 @@ Darwinbox's own login cookies (`session`, `SimpleSAMLSessionID`, `authSource`, �
 No credentials are stored or typed by the script. `ensureLoggedIn(page)`:
 
 1. Opens the attendance URL and waits up to 20s for the `dbx-ds-bluebar-clock` component. If it renders, the session is valid.
-2. Otherwise, shows a macOS notification ("Session expired…") and clicks **Neurealm SSO** if the Darwinbox login page is showing.
+2. Otherwise, clicks **Neurealm SSO** if the Darwinbox login page is showing, and gives SSO up to 30 seconds to log in silently. It shows a macOS notification only if the browser stays on `login.microsoftonline.com` for 10 seconds ("Microsoft sign-in needed…") or the 30 seconds run out ("Couldn't confirm login…").
 3. Waits up to **4 minutes** for the user to finish the Microsoft login by hand (password + Microsoft Authenticator approval). The clock component sits in Darwinbox's top bar, so it appears on whichever page the login lands on.
 4. Navigates back to the attendance URL if needed.
 5. If the login isn't completed in time, shows a failure notification and throws a clear error.
@@ -59,7 +59,7 @@ No credentials are stored or typed by the script. `ensureLoggedIn(page)`:
 | Setting             | Value                                    |
 |---------------------|------------------------------------------|
 | Base URL            | `https://neurealm.darwinbox.in`          |
-| Test timeout        | 300 seconds (room for a manual login)    |
+| Test timeout        | 420 seconds (room for a manual login)    |
 | Action timeout      | 30 seconds                               |
 | Navigation timeout  | 60 seconds                               |
 | Viewport            | 1280 x 720                               |

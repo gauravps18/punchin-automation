@@ -43,7 +43,7 @@ npm run test:headed
 ## How It Works
 
 1. **Session check** — Opens the attendance page in a persistent Chrome profile. If the Darwinbox clock shows up, the session is valid.
-2. **Manual login when needed** — If not logged in, shows a desktop notification, clicks "Neurealm SSO", and waits up to 4 minutes for you to finish the Microsoft login (including Authenticator) in the browser window. Credentials are never stored.
+2. **Manual login when needed** — If not logged in, clicks "Neurealm SSO", which is silent while the saved Microsoft session is valid. If Microsoft asks for input (or login can't be confirmed), shows a desktop notification and waits up to 4 minutes for you to finish the Microsoft login (including Authenticator) in the browser window. Credentials are never stored.
 3. **Status check** — Reads the clock component's shadow DOM for "Punched In" status. Also checks the attendance calendar for leave or holiday.
 4. **Clock in** — Opens the clock-in dialog, verifies the date, and clicks "Clockin". Confirms success by polling for "Punched In" text.
 

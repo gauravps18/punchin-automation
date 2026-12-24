@@ -3,8 +3,9 @@ import 'dotenv/config';
 
 export default defineConfig({
   testDir: './tests',
-  // Leaves room for a manual Microsoft login (4 min) when the session expires.
-  timeout: 300_000,
+  // Leaves room for the login waits in tests/login.ts (up to ~5 min, mostly
+  // the manual Microsoft login) plus the punch-in itself.
+  timeout: 420_000,
   retries: 0,
   workers: 1,
 
